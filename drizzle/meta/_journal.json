@@ -43,6 +43,13 @@
       "when": 1795665505313,
       "tag": "0005_low_baron_zemo",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796780074929,
+      "tag": "0006_closed_wolverine",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,7 @@ import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import {
   assignments,
+  comments,
   guesses,
   missionDeliveries,
   participants,
@@ -185,12 +186,17 @@ export async function finalScores(db: Db, eventId: string): Promise<Map<string, 
 
 /** 모임 온도: 모두가 함께 만든 활동량으로 오른다. */
 export async function temperature(db: Db, event: Event): Promise<number> {
-  const [recordRows, reactionRows, missionRows, verdictRows, deedRows, memberRows] = await Promise.all([
+  const [recordRows, reactionRows, commentRows, missionRows, verdictRows, deedRows, memberRows] = await Promise.all([
     db.select({ id: records.id }).from(records).where(eq(records.eventId, event.id)),
     db
       .select({ id: reactions.recordId })
       .from(reactions)
       .innerJoin(records, eq(records.id, reactions.recordId))
+      .where(eq(records.eventId, event.id)),
+    db
+      .select({ id: comments.id })
+      .from(comments)
+      .innerJoin(records, eq(records.id, comments.recordId))
       .where(eq(records.eventId, event.id)),
     db
       .select({ id: missionDeliveries.id })
@@ -205,7 +211,7 @@ export async function temperature(db: Db, event: Event): Promise<number> {
     db.select({ id: participants.id }).from(participants).where(eq(participants.eventId, event.id)),
   ]);
   const activity =
-    recordRows.length + reactionRows.length + missionRows.length + verdictRows.length + deedRows.length;
+    recordRows.length + reactionRows.length + commentRows.length + missionRows.length + verdictRows.length + deedRows.length;
   const periodDays = Math.max(1, Math.ceil((event.endsAt.getTime() - event.startsAt.getTime()) / DAY_MS));
   const goal = memberRows.length * (periodDays * 2 + event.missionCount);
   if (goal <= 0) return BASE_TEMP;
