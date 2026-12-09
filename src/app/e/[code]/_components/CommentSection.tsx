@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { COMMENT_MAX } from "@/domain/constants";
 import type { FeedItem } from "@/domain/views";
-import { formatKst, formatKstTime } from "@/lib/format";
+import { formatKst, formatKstTime, kstDayKey } from "@/lib/format";
 import { Button, ErrorText } from "../../../_components/ui";
 import { addCommentAction, deleteCommentAction } from "../actions";
 
@@ -57,7 +57,7 @@ export function CommentSection({
                   <span className={`font-semibold ${c.byAuthor ? "text-berry-deep" : "text-ink"}`}>{c.label}</span>
                   {c.isMine && <span className="font-semibold text-berry-deep">내 댓글</span>}
                   <time dateTime={c.createdAt.toISOString()} title={formatKst(c.createdAt)}>
-                    {formatKstTime(c.createdAt)}
+                    {kstDayKey(c.createdAt) === kstDayKey(new Date()) ? formatKstTime(c.createdAt) : formatKst(c.createdAt)}
                   </time>
                 </span>
                 <p className="whitespace-pre-wrap break-words text-base text-ink">{c.body}</p>

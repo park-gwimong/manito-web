@@ -236,6 +236,15 @@ test("시작 전 댓글은 NOT_ACTIVE", async () => {
   await expectCode(addComment(db, members[1].id, crypto.randomUUID(), "안녕", now), "NOT_ACTIVE");
 });
 
+test("진행 중이 아니면 댓글 쓰기·지우기도 NOT_ACTIVE", async () => {
+  const { members } = await setup();
+  const { id: recordId } = await createRecord(db, members[0].id, "기록", during);
+  const { id } = await addComment(db, members[1].id, recordId, "안녕", during);
+  const after = days(30);
+  await expectCode(addComment(db, members[1].id, recordId, "또", after), "NOT_ACTIVE");
+  await expectCode(deleteComment(db, members[1].id, id, after), "NOT_ACTIVE");
+});
+
 test("다른 이벤트 기록에는 댓글을 달 수 없다 (NOT_FOUND)", async () => {
   const a = await setup();
   const b = await setup();
