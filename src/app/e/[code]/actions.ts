@@ -15,8 +15,10 @@ import {
   setNewPin,
 } from "@/domain/participants";
 import {
+  addComment,
   addSecretDeed,
   createRecord,
+  deleteComment,
   deleteRecord,
   deleteSecretDeed,
   setVerdict,
@@ -105,6 +107,20 @@ export async function toggleReactionAction(code: string, recordId: string, emoji
   return act(async () => {
     const { me } = await requireMe(str(code));
     await toggleReaction(getDb(), me.id, str(recordId), str(emoji), new Date());
+  });
+}
+
+export async function addCommentAction(code: string, recordId: string, body: string): Promise<ActionResult> {
+  return act(async () => {
+    const { me } = await requireMe(str(code));
+    await addComment(getDb(), me.id, str(recordId), str(body), new Date());
+  });
+}
+
+export async function deleteCommentAction(code: string, commentId: string): Promise<ActionResult> {
+  return act(async () => {
+    const { me } = await requireMe(str(code));
+    await deleteComment(getDb(), me.id, str(commentId), new Date());
   });
 }
 

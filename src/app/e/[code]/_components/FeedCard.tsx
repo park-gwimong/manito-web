@@ -6,6 +6,7 @@ import type { FeedItem } from "@/domain/views";
 import { formatKst, formatKstTime } from "@/lib/format";
 import { Avatar, Button, ErrorText } from "../../../_components/ui";
 import { deleteRecordAction, updateRecordAction } from "../actions";
+import { CommentSection } from "./CommentSection";
 import { JudgeButtons } from "./JudgeButtons";
 import { ReactionBar } from "./ReactionBar";
 
@@ -112,6 +113,8 @@ export function FeedCard({ code, item, readOnly = false }: { code: string; item:
           </div>
         )}
       </div>
+
+      <CommentSection code={code} recordId={item.id} comments={item.comments} readOnly={readOnly} />
 
       {!readOnly && item.judge && <JudgeButtons code={code} recordId={item.id} myVerdict={item.judge.myVerdict} />}
 
