@@ -2,13 +2,16 @@ import { beforeAll, expect, test } from "vitest";
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { createTestDb } from "@/db/test-db";
-import { events, reactions, records, secretDeeds, verdicts, type Participant } from "@/db/schema";
+import { comments, events, notifications, reactions, records, secretDeeds, verdicts, type Participant } from "@/db/schema";
+import { temperature } from "./scoring";
 import { createEvent } from "./events";
 import { joinEvent } from "./participants";
 import { advanceEvent, getGiverIdOf } from "./lifecycle";
 import {
+  addComment,
   addSecretDeed,
   createRecord,
+  deleteComment,
   deleteRecord,
   deleteSecretDeed,
   setVerdict,
@@ -198,4 +201,87 @@ test("진행 중이 아니면 반응·판정·몰래 한 일도 NOT_ACTIVE", asy
   const after = days(30);
   await expectCode(toggleReaction(db, members[1].id, id, "👍", after), "NOT_ACTIVE");
   await expectCode(addSecretDeed(db, members[1].id, "x", after), "NOT_ACTIVE");
+});
+
+const commentNotices = (eventId: string) =>
+  db.select().from(notifications).where(eq(notifications.eventId, eventId));
+
+test("댓글은 저장되고 기록 작성자에게 comment 알림이 쌓인다", async () => {
+  const { event, members } = await setup();
+  const { id: recordId } = await createRecord(db, members[0].id, "기록", during);
+  const { id } = await addComment(db, members[1].id, recordId, "  좋아요  ", during);
+  const [row] = await db.select().from(comments).where(eq(comments.id, id));
+  expect(row).toMatchObject({ recordId, authorId: members[1].id, body: "좋아요" });
+  const notice = (await commentNotices(event.id)).filter((n) => n.kind === "comment");
+  expect(notice.map((n) => n.participantId)).toEqual([members[0].id]);
+});
+
+test("기록 작성자 본인의 댓글은 알림이 없다", async () => {
+  const { event, members } = await setup();
+  const { id: recordId } = await createRecord(db, members[0].id, "기록", during);
+  await addComment(db, members[0].id, recordId, "덧붙임", during);
+  expect((await commentNotices(event.id)).filter((n) => n.kind === "comment")).toHaveLength(0);
+});
+
+test("댓글 본문은 1~200자만 허용한다", async () => {
+  const { members } = await setup();
+  const { id: recordId } = await createRecord(db, members[0].id, "기록", during);
+  await expectCode(addComment(db, members[1].id, recordId, "가".repeat(201), during), "INVALID_BODY");
+  await expectCode(addComment(db, members[1].id, recordId, "   ", during), "INVALID_BODY");
+  await addComment(db, members[1].id, recordId, "가".repeat(200), during);
+});
+
+test("시작 전 댓글은 NOT_ACTIVE", async () => {
+  const { members } = await setup(false);
+  await expectCode(addComment(db, members[1].id, crypto.randomUUID(), "안녕", now), "NOT_ACTIVE");
+});
+
+test("진행 중이 아니면 댓글 쓰기·지우기도 NOT_ACTIVE", async () => {
+  const { members } = await setup();
+  const { id: recordId } = await createRecord(db, members[0].id, "기록", during);
+  const { id } = await addComment(db, members[1].id, recordId, "안녕", during);
+  const after = days(30);
+  await expectCode(addComment(db, members[1].id, recordId, "또", after), "NOT_ACTIVE");
+  await expectCode(deleteComment(db, members[1].id, id, after), "NOT_ACTIVE");
+});
+
+test("다른 이벤트 기록에는 댓글을 달 수 없다 (NOT_FOUND)", async () => {
+  const a = await setup();
+  const b = await setup();
+  const { id: recordId } = await createRecord(db, b.members[0].id, "기록", during);
+  await expectCode(addComment(db, a.members[1].id, recordId, "안녕", during), "NOT_FOUND");
+});
+
+test("댓글 삭제는 내 것만, 남의 것은 NOT_YOURS", async () => {
+  const { members } = await setup();
+  const { id: recordId } = await createRecord(db, members[0].id, "기록", during);
+  const { id } = await addComment(db, members[1].id, recordId, "안녕", during);
+  await expectCode(deleteComment(db, members[2].id, id, during), "NOT_YOURS");
+  await expectCode(deleteComment(db, members[1].id, crypto.randomUUID(), during), "NOT_FOUND");
+  await deleteComment(db, members[1].id, id, during);
+  expect(await db.select().from(comments).where(eq(comments.id, id))).toHaveLength(0);
+});
+
+test("다른 이벤트 댓글 삭제는 NOT_FOUND", async () => {
+  const a = await setup();
+  const b = await setup();
+  const { id: recordId } = await createRecord(db, b.members[0].id, "기록", during);
+  const { id } = await addComment(db, b.members[1].id, recordId, "안녕", during);
+  await expectCode(deleteComment(db, a.members[1].id, id, during), "NOT_FOUND");
+});
+
+test("기록을 지우면 댓글도 사라진다", async () => {
+  const { members } = await setup();
+  const { id: recordId } = await createRecord(db, members[0].id, "기록", during);
+  const { id } = await addComment(db, members[1].id, recordId, "안녕", during);
+  await deleteRecord(db, members[0].id, recordId, during);
+  expect(await db.select().from(comments).where(eq(comments.id, id))).toHaveLength(0);
+});
+
+test("댓글 하나로 모임 온도가 오른다", async () => {
+  const { event, members } = await setup();
+  const { id: recordId } = await createRecord(db, members[0].id, "기록", during);
+  const before = await temperature(db, event);
+  await addComment(db, members[1].id, recordId, "안녕", during);
+  expect(await temperature(db, event)).toBeGreaterThan(before);
 });

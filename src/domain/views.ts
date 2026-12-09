@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import {
   assignments,
+  comments,
   events,
   missionDeliveries,
   participants,
@@ -25,6 +26,8 @@ export type FeedItem = {
   judge?: { myVerdict: boolean | null };
   result?: boolean | null;
   reactions: { emoji: string; count: number; mine: boolean }[];
+  /** 작성 시각 오름차순. 발표 전에는 작성자 id·이름 없이 라벨(`글쓴이`, `익명 N`)만 싣는다. */
+  comments: { id: string; label: string; body: string; createdAt: Date; isMine: boolean; byAuthor: boolean }[];
 };
 
 export type Lobby = {
@@ -97,12 +100,25 @@ async function buildFeed(
   if (rows.length === 0) return [];
 
   const ids = rows.map((r) => r.id);
-  const [verdictRows, reactionRows] = await Promise.all([
+  const [verdictRows, reactionRows, commentRows] = await Promise.all([
     db.select({ recordId: verdicts.recordId, isMine: verdicts.isMine }).from(verdicts).where(inArray(verdicts.recordId, ids)),
     db
       .select({ recordId: reactions.recordId, participantId: reactions.participantId, emoji: reactions.emoji })
       .from(reactions)
       .where(inArray(reactions.recordId, ids)),
+    db
+      .select({
+        id: comments.id,
+        recordId: comments.recordId,
+        authorId: comments.authorId,
+        authorName: participants.name,
+        body: comments.body,
+        createdAt: comments.createdAt,
+      })
+      .from(comments)
+      .innerJoin(participants, eq(participants.id, comments.authorId))
+      .where(inArray(comments.recordId, ids))
+      .orderBy(comments.createdAt, comments.id),
   ]);
   const verdictByRecord = new Map(verdictRows.map((v) => [v.recordId, v.isMine]));
   const revealed = event.status === "revealed";
@@ -116,6 +132,28 @@ async function buildFeed(
       if (x.participantId === viewerId) entry.mine = true;
       counts.set(x.emoji, entry);
     }
+    const anonNumbers = new Map<string, number>();
+    const commentItems: FeedItem["comments"] = [];
+    for (const c of commentRows) {
+      if (c.recordId !== r.id) continue;
+      const byAuthor = c.authorId === r.authorId;
+      let label = c.authorName;
+      if (!revealed) {
+        if (byAuthor) label = "글쓴이";
+        else {
+          if (!anonNumbers.has(c.authorId)) anonNumbers.set(c.authorId, anonNumbers.size + 1);
+          label = `익명 ${anonNumbers.get(c.authorId)}`;
+        }
+      }
+      commentItems.push({
+        id: c.id,
+        label,
+        body: c.body,
+        createdAt: c.createdAt,
+        isMine: c.authorId === viewerId,
+        byAuthor,
+      });
+    }
     const item: FeedItem = {
       id: r.id,
       author: { id: r.authorId, name: r.authorName },
@@ -124,6 +162,7 @@ async function buildFeed(
       isMine: r.authorId === viewerId,
       verdictStatus: verdictByRecord.has(r.id) ? "done" : "pending",
       reactions: [...counts.values()],
+      comments: commentItems,
     };
     if (judgeAuthorId !== null && r.authorId === judgeAuthorId) {
       item.judge = { myVerdict: verdictByRecord.get(r.id) ?? null };

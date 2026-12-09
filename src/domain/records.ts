@@ -1,15 +1,15 @@
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { participants, reactions, records, secretDeeds, verdicts, type Participant } from "@/db/schema";
-import { BODY_MAX, REACTION_EMOJIS } from "./constants";
+import { comments, participants, reactions, records, secretDeeds, verdicts, type Participant } from "@/db/schema";
+import { BODY_MAX, COMMENT_MAX, REACTION_EMOJIS } from "./constants";
 import { DomainError } from "./errors";
 import { advanceEvent, getGiverIdOf } from "./lifecycle";
 import { enqueue } from "./notifications";
 
-function validateBody(body: string): string {
+function validateBody(body: string, max: number = BODY_MAX): string {
   const trimmed = body.trim();
-  if (trimmed.length < 1 || trimmed.length > BODY_MAX) {
-    throw new DomainError("INVALID_BODY", `1자 이상 ${BODY_MAX}자 이하로 적어 주세요.`);
+  if (trimmed.length < 1 || trimmed.length > max) {
+    throw new DomainError("INVALID_BODY", `1자 이상 ${max}자 이하로 적어 주세요.`);
   }
   return trimmed;
 }
@@ -81,7 +81,7 @@ export async function deleteRecord(
 ): Promise<void> {
   const author = await requireActive(db, authorId, now);
   await findOwnRecord(db, author, recordId);
-  // verdicts, reactions는 외래 키 cascade로 함께 지워진다.
+  // verdicts, reactions, comments는 외래 키 cascade로 함께 지워진다.
   await db.delete(records).where(eq(records.id, recordId));
 }
 
@@ -106,6 +106,46 @@ export async function toggleReaction(
   if (removed.length === 0) {
     await db.insert(reactions).values({ recordId, participantId, emoji }).onConflictDoNothing();
   }
+}
+
+export async function addComment(
+  db: Db,
+  authorId: string,
+  recordId: string,
+  body: string,
+  now: Date,
+): Promise<{ id: string }> {
+  const author = await requireActive(db, authorId, now);
+  const text = validateBody(body, COMMENT_MAX);
+  const record = await findRecord(db, author.eventId, recordId);
+  const [row] = await db
+    .insert(comments)
+    .values({ recordId, authorId, body: text, createdAt: now })
+    .returning({ id: comments.id });
+  // 기록 작성자에게만 알린다(본인 댓글이면 알리지 않음). 알림 글귀에는 이름을 넣지 않는다.
+  if (record.authorId !== authorId) await enqueue(db, author.eventId, [record.authorId], "comment");
+  return row;
+}
+
+export async function deleteComment(
+  db: Db,
+  authorId: string,
+  commentId: string,
+  now: Date,
+): Promise<void> {
+  const author = await requireActive(db, authorId, now);
+  const [row] = await db
+    .select({ comment: comments, eventId: records.eventId })
+    .from(comments)
+    .innerJoin(records, eq(records.id, comments.recordId))
+    .where(eq(comments.id, commentId));
+  if (!row || row.eventId !== author.eventId) {
+    throw new DomainError("NOT_FOUND", "댓글을 찾을 수 없어요.");
+  }
+  if (row.comment.authorId !== authorId) {
+    throw new DomainError("NOT_YOURS", "내가 쓴 댓글만 지울 수 있어요.");
+  }
+  await db.delete(comments).where(eq(comments.id, commentId));
 }
 
 /** 기록 작성자의 마니또만 판정할 수 있다. 그 외에는 기록이 없는 것과 같은 NOT_FOUND로 답한다. */

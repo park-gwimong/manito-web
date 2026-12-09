@@ -28,6 +28,7 @@ export const NOTIFICATION_TEXT: Record<NotificationKind, { body: string; path: s
   record: { body: "내가 챙기는 사람이 새 기록을 남겼어요.", path: "/duty" },
   closed: { body: "마니또가 끝났어요. 내 마니또가 누구였을지 맞혀 보세요.", path: "" },
   presentation: { body: "결과 발표가 시작됐어요.", path: "" },
+  comment: { body: "내 기록에 새 댓글이 달렸어요.", path: "" },
   reassigned: { body: "내가 챙길 사람이 바뀌었어요. 내 임무에서 확인해 보세요.", path: "/duty" },
 };
 

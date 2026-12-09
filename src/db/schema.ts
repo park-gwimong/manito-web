@@ -87,6 +87,14 @@ export const reactions = pgTable(
   (t) => [primaryKey({ columns: [t.recordId, t.participantId, t.emoji] })],
 );
 
+export const comments = pgTable("comments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  recordId: uuid("record_id").notNull().references(() => records.id, { onDelete: "cascade" }),
+  authorId: uuid("author_id").notNull().references(() => participants.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  createdAt: tz("created_at").notNull().defaultNow(),
+});
+
 export const secretDeeds = pgTable("secret_deeds", {
   id: uuid("id").primaryKey().defaultRandom(),
   eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
@@ -123,7 +131,7 @@ export const guesses = pgTable("guesses", {
   guessedId: uuid("guessed_id").notNull().references(() => participants.id, { onDelete: "cascade" }),
 });
 
-export const NOTIFICATION_KINDS = ["started", "mission", "record", "closed", "presentation", "reassigned"] as const;
+export const NOTIFICATION_KINDS = ["started", "mission", "record", "closed", "presentation", "reassigned", "comment"] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 /** 보낼 알림을 쌓아 두는 곳. 도메인이 일이 생긴 그 트랜잭션에서 넣고, 보내는 쪽이 꺼내 가며 지운다. */
@@ -155,6 +163,7 @@ export type Assignment = typeof assignments.$inferSelect;
 export type DbRecord = typeof records.$inferSelect;
 export type Verdict = typeof verdicts.$inferSelect;
 export type Reaction = typeof reactions.$inferSelect;
+export type Comment = typeof comments.$inferSelect;
 export type SecretDeed = typeof secretDeeds.$inferSelect;
 export type MissionTemplate = typeof missionTemplates.$inferSelect;
 export type MissionDelivery = typeof missionDeliveries.$inferSelect;
