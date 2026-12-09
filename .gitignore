@@ -46,3 +46,6 @@ next-env.d.ts
 
 # 개발 서버의 내장 DB
 /.local/
+
+# 배포 스크립트가 만드는 DB 백업
+/backups/
