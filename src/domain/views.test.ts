@@ -6,7 +6,7 @@ import { events, missionDeliveries, type Participant } from "@/db/schema";
 import { createEvent } from "./events";
 import { joinEvent } from "./participants";
 import { advanceEvent, getGiverIdOf, getTargetOf } from "./lifecycle";
-import { addSecretDeed, createRecord, setVerdict, toggleReaction } from "./records";
+import { addComment, addSecretDeed, createRecord, setVerdict, toggleReaction } from "./records";
 import { completeMission } from "./missions";
 import { getDuty, getDutyBadge, getFeed, getHeader, getLobby, getRanking } from "./views";
 
@@ -256,4 +256,46 @@ test("헤더: active일 때만 KST 기준 dday, 음수 없음", async () => {
   const late = await getHeader(db, { ...live, endsAt: days(0) }, days(5));
   expect(late.dday).toBe(0);
   expect((await getHeader(db, { ...live, status: "closed" }, during)).dday).toBeNull();
+});
+
+async function commentedRecord() {
+  const { event, members } = await setup();
+  const [b, c, d] = [members[0], members[1], members[2]];
+  const author = members[3];
+  const r = await createRecord(db, author.id, "기록", during);
+  const t = (m: number) => new Date(during.getTime() + m * 60_000);
+  await addComment(db, b.id, r.id, "b1", t(1));
+  await addComment(db, c.id, r.id, "c1", t(2));
+  await addComment(db, b.id, r.id, "b2", t(3));
+  await addComment(db, author.id, r.id, "글쓴이 댓글", t(4));
+  return { event, b, c, d, author };
+}
+
+test("댓글 라벨: 글쓴이, 기록별 첫 댓글 순 익명 번호, isMine은 보는 사람 것만", async () => {
+  const { event, b, c, d } = await commentedRecord();
+  const [item] = await getFeed(db, event.id, b.id);
+  expect(item.comments.map((x) => x.label)).toEqual(["익명 1", "익명 2", "익명 1", "글쓴이"]);
+  expect(item.comments.map((x) => x.body)).toEqual(["b1", "c1", "b2", "글쓴이 댓글"]);
+  expect(item.comments.map((x) => x.isMine)).toEqual([true, false, true, false]);
+  expect(item.comments.map((x) => x.byAuthor)).toEqual([false, false, false, true]);
+  const [forC] = await getFeed(db, event.id, c.id);
+  expect(forC.comments.map((x) => x.isMine)).toEqual([false, true, false, false]);
+  const [forD] = await getFeed(db, event.id, d.id);
+  expect(forD.comments.some((x) => x.isMine)).toBe(false);
+});
+
+test("발표 전 피드에는 댓글 작성자의 이름이 실리지 않는다", async () => {
+  const { event, b, c, d } = await commentedRecord();
+  const json = JSON.stringify(await getFeed(db, event.id, d.id));
+  expect(json).not.toContain(b.name);
+  expect(json).not.toContain(c.name);
+  expect(json).not.toContain(b.id);
+  expect(json).not.toContain(c.id);
+});
+
+test("revealed면 댓글 라벨이 실명이다", async () => {
+  const { event, b, c, author } = await commentedRecord();
+  await db.update(events).set({ status: "revealed" }).where(eq(events.id, event.id));
+  const [item] = await getFeed(db, event.id, b.id);
+  expect(item.comments.map((x) => x.label)).toEqual([b.name, c.name, b.name, author.name]);
 });
