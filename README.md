@@ -234,6 +234,49 @@ Docker가 설치된 리눅스 서버 한 대와 그 서버를 가리키는 도�
 
 방법 B를 쓰면 이전 이미지가 서버에 쌓입니다. 되돌릴 때 쓸 바로 이전 것만 남기고 `docker rmi manito-web:<옛 태그>`로 지워 주세요.
 
+### 배포 파이프라인 (GitHub Actions)
+
+방법 A로 설치한 서버라면 `main`에 머지할 때마다 자동으로 배포할 수 있습니다. `.github/workflows/deploy.yml`이 lint·테스트·빌드를 통과시킨 뒤, 승인을 받으면 SSH로 서버에 접속해 `scripts/deploy.sh`를 실행합니다. 이 스크립트는 다음 순서로 동작합니다.
+
+1. DB를 저장소 폴더의 `backups/`에 백업합니다(최근 14개 보관). 백업이 실패하면 배포하지 않습니다.
+2. 검사를 통과한 커밋으로 `git merge --ff-only` 합니다.
+3. `app` 서비스만 다시 빌드해 띄웁니다. DB 컨테이너와 `pgdata` 볼륨은 건드리지 않습니다.
+4. `127.0.0.1:$APP_PORT`가 2분 안에 응답하는지 확인합니다. 응답이 없으면 로그와 되돌리는 명령을 출력하고 실패로 끝납니다. 자동으로 되돌리지는 않습니다.
+
+서버에서 손으로 같은 배포를 할 때도 `git fetch origin && bash scripts/deploy.sh`를 쓰면 됩니다.
+
+**설정 방법**
+
+1. **배포 전용 키 만들기** — 내 PC에서 만들고, 공개 키를 서버 사용자의 `~/.ssh/authorized_keys`에 넣습니다. 이 사용자는 저장소 폴더에 쓸 수 있고 `docker` 그룹에 속해 있어야 합니다.
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C manito-deploy -f manito-deploy
+   ssh-copy-id -i manito-deploy.pub <사용자>@<서버>
+   ```
+
+2. **호스트 키 확인** — 서버의 공개 호스트 키를 받아 둡니다. 서버에서 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`로 본 지문과 같은지 확인하세요.
+
+   ```bash
+   ssh-keyscan -p 22 <서버> > known_hosts && ssh-keygen -lf known_hosts
+   ```
+
+3. **Secrets 등록** — GitHub 저장소의 Settings → Secrets and variables → Actions에 넣습니다.
+
+   | 이름 | 값 |
+   |---|---|
+   | `DEPLOY_HOST` | 서버 주소 |
+   | `DEPLOY_USER` | SSH 사용자 |
+   | `DEPLOY_SSH_KEY` | `manito-deploy` 파일 내용(개인 키) |
+   | `DEPLOY_KNOWN_HOSTS` | `known_hosts` 파일 내용 |
+   | `DEPLOY_PATH` | 서버의 저장소 폴더 절대 경로 (예: `/home/ubuntu/manito-web`) |
+   | `DEPLOY_PORT` | SSH 포트. 22면 넣지 않아도 됩니다 |
+
+   등록한 뒤 내 PC의 `manito-deploy` 개인 키는 지워도 됩니다.
+
+4. **승인 버튼 켜기** — Settings → Environments → `production`(첫 실행 뒤 자동으로 생기며, 미리 만들어도 됩니다)에서 **Required reviewers**에 본인을 넣습니다. 그러면 검사가 끝난 뒤 Actions 화면에서 **Review deployments → Approve**를 눌러야 배포가 시작됩니다. 이벤트 진행 중에 실수로 배포되는 것을 막아 줍니다.
+
+Actions 탭의 **배포 → Run workflow**로 언제든 직접 실행할 수도 있습니다.
+
 ### 백업
 
 ```bash
@@ -271,7 +314,8 @@ src/
   instrumentation.ts  서버 시작 시 마이그레이션 적용과 점검 시작 (개발 서버에서는 샘플 준비)
 public/             서비스 워커(sw.js)와 앱 아이콘
 drizzle/            마이그레이션 SQL
-scripts/            샘플 이벤트 추가 스크립트
+scripts/            샘플 이벤트 추가, 운영 서버 배포(deploy.sh)
+.github/workflows/  검사 후 승인을 받아 배포하는 파이프라인
 docs/               사용 설명서(USER_GUIDE.md)
 ```
 

@@ -1,0 +1,80 @@
+name: 배포
+
+# main에 푸시되면 검사한 뒤, production 환경 승인을 받아 운영 서버에 배포한다.
+# 설정 방법은 README의 '배포 파이프라인' 절을 보세요.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# 배포는 한 번에 하나씩. 진행 중인 배포는 끊지 않는다.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: 검사
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - run: yarn lint
+      - run: yarn test
+      - run: yarn build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
+  deploy:
+    name: 운영 배포
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # GitHub 설정에서 이 환경에 Required reviewers를 켜면 배포 직전에 승인을 기다린다.
+    environment: production
+    steps:
+      - name: SSH 준비
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          for name in DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            [ -n "${!name}" ] || { echo "::error::Secret $name 이(가) 비어 있어요."; exit 1; }
+          done
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: 서버에서 배포 스크립트 실행
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_PATH; do
+            [ -n "${!name}" ] || { echo "::error::Secret $name 이(가) 비어 있어요."; exit 1; }
+          done
+          # 배포할 커밋의 deploy.sh를 임시 파일로 꺼내 실행한다. 첫 배포에도 동작하고, 스크립트 변경이 바로 반영된다.
+          # (stdin으로 넘기면 스크립트 안의 docker compose exec가 나머지 스크립트를 읽어 버리므로 파일로 실행한다.)
+          remote="set -e; cd $(printf '%q' "$DEPLOY_PATH"); git fetch --prune origin; t=\$(mktemp); trap 'rm -f \"\$t\"' EXIT; git show $GITHUB_SHA:scripts/deploy.sh > \"\$t\"; bash \"\$t\" $GITHUB_SHA"
+          ssh -i ~/.ssh/deploy_key \
+            -p "${DEPLOY_PORT:-22}" \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o ServerAliveInterval=30 \
+            "$DEPLOY_USER@$DEPLOY_HOST" "$remote"
+
+      - name: 키 지우기
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
