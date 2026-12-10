@@ -37,7 +37,7 @@
     "@electric-sql/pglite": "^0.6.1",
     "@tailwindcss/turbopack": "4.3.5",
     "@types/bcryptjs": "^3.0.0",
-    "@types/node": "^20",
+    "@types/node": "^24",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
