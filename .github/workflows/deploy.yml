@@ -1,10 +1,9 @@
 name: 배포
 
-# main에 푸시되면 검사한 뒤, production 환경 승인을 받아 운영 서버에 배포한다.
+# Actions 탭에서 직접 실행하면 검사한 뒤, production 환경 승인을 받아 운영 서버에 배포한다.
+# Secrets를 등록한 저장소에서만 쓴다. 포크에서는 실행하지 않아도 된다.
 # 설정 방법은 README의 '배포 파이프라인' 절을 보세요.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 # 배포는 한 번에 하나씩. 진행 중인 배포는 끊지 않는다.
@@ -17,25 +16,13 @@ permissions:
 
 jobs:
   check:
-    name: 검사
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: yarn
-      - run: yarn install --frozen-lockfile
-      - run: yarn lint
-      - run: yarn test
-      - run: yarn build
-        env:
-          NEXT_TELEMETRY_DISABLED: 1
+    uses: ./.github/workflows/ci.yml
 
   deploy:
     name: 운영 배포
     needs: check
+    # 검토를 거친 main의 커밋만 배포한다.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # GitHub 설정에서 이 환경에 Required reviewers를 켜면 배포 직전에 승인을 기다린다.

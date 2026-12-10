@@ -4,6 +4,7 @@
 
 직접 서버에 올려 쓰는 셀프 호스팅 방식이고, Docker가 도는 서버 한 대면 충분합니다.
 
+[![검사](https://github.com/park-gwimong/manito-web/actions/workflows/ci.yml/badge.svg)](https://github.com/park-gwimong/manito-web/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## 목차
@@ -236,7 +237,7 @@ Docker가 설치된 리눅스 서버 한 대와 그 서버를 가리키는 도�
 
 ### 배포 파이프라인 (GitHub Actions)
 
-방법 A로 설치한 서버라면 `main`에 머지할 때마다 자동으로 배포할 수 있습니다. `.github/workflows/deploy.yml`이 lint·테스트·빌드를 통과시킨 뒤, 승인을 받으면 SSH로 서버에 접속해 `scripts/deploy.sh`를 실행합니다. 이 스크립트는 다음 순서로 동작합니다.
+방법 A로 설치한 서버라면 GitHub에서 버튼으로 배포할 수 있습니다. Actions 탭의 **배포 → Run workflow**를 누르면 `.github/workflows/deploy.yml`이 `main`의 최신 커밋을 검사(lint·테스트·빌드·타입)하고, 승인을 받은 뒤 SSH로 서버에 접속해 `scripts/deploy.sh`를 실행합니다. 아래 Secrets를 등록한 저장소에서만 동작하며, 등록하지 않았다면 쓰지 않아도 됩니다. 이 스크립트는 다음 순서로 동작합니다.
 
 1. DB를 저장소 폴더의 `backups/`에 백업합니다(최근 14개 보관). 백업이 실패하면 배포하지 않습니다.
 2. 검사를 통과한 커밋으로 `git merge --ff-only` 합니다.
@@ -274,8 +275,6 @@ Docker가 설치된 리눅스 서버 한 대와 그 서버를 가리키는 도�
    등록한 뒤 내 PC의 `manito-deploy` 개인 키는 지워도 됩니다.
 
 4. **승인 버튼 켜기** — Settings → Environments → `production`(첫 실행 뒤 자동으로 생기며, 미리 만들어도 됩니다)에서 **Required reviewers**에 본인을 넣습니다. 그러면 검사가 끝난 뒤 Actions 화면에서 **Review deployments → Approve**를 눌러야 배포가 시작됩니다. 이벤트 진행 중에 실수로 배포되는 것을 막아 줍니다.
-
-Actions 탭의 **배포 → Run workflow**로 언제든 직접 실행할 수도 있습니다.
 
 ### 백업
 
@@ -315,25 +314,21 @@ src/
 public/             서비스 워커(sw.js)와 앱 아이콘
 drizzle/            마이그레이션 SQL
 scripts/            샘플 이벤트 추가, 운영 서버 배포(deploy.sh)
-.github/workflows/  검사 후 승인을 받아 배포하는 파이프라인
-docs/               사용 설명서(USER_GUIDE.md)
+.github/workflows/  PR마다 도는 검사(ci.yml), 수동으로 실행하는 배포(deploy.yml)
+docs/               사용 설명서(USER_GUIDE.md), 설계 기록(design/)
 ```
 
 화면(`src/app`)은 DB 스키마를 직접 읽지 않고 `src/domain`의 함수만 호출합니다. 비밀 정보가 화면으로 새지 않게 하는 경계이므로 유지해 주세요.
 
 ## 기여하기
 
-이슈와 Pull Request를 환영합니다. 큰 변경은 먼저 이슈로 방향을 이야기해 주세요.
+이슈와 Pull Request를 환영합니다. 개발 환경, PR 전에 확인할 것, 커밋 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md)에 있습니다. 참여하는 모든 분은 [행동 강령](CODE_OF_CONDUCT.md)을 따릅니다.
 
-- 규칙을 바꾸는 변경에는 `src/domain`에 테스트를 함께 넣어 주세요.
-- PR을 올리기 전에 `yarn test`, `yarn lint`, `yarn tsc --noEmit`이 통과하는지 확인해 주세요.
-- 스키마를 바꿨다면 `yarn db:generate`로 만든 마이그레이션을 함께 커밋해 주세요.
-- 이 서비스에서 가장 중요한 것은 **발표 전에 배정과 판정 결과가 새지 않는 것**입니다. 화면, 응답 데이터, 오류 메시지, 점수가 오르는 시점 어느 쪽으로도 드러나지 않는지 살펴 주세요.
-- 이 프로젝트의 Next.js는 최신 버전이라 익숙한 API와 다를 수 있습니다. 코드를 쓰기 전에 `node_modules/next/dist/docs/`의 문서를 확인하세요([AGENTS.md](AGENTS.md) 참고).
+이 서비스에서 가장 중요한 것은 **발표 전에 배정과 판정 결과가 새지 않는 것**입니다. 화면, 응답 데이터, 오류 메시지, 점수가 오르는 시점 어느 쪽으로도 드러나지 않는지 살펴 주세요.
 
 ## 보안
 
-배정이나 판정 결과가 노출되는 문제, 인증 우회 같은 취약점은 공개 이슈로 올리지 말고 GitHub의 [비공개 취약점 신고](https://github.com/park-gwimong/manito-web/security/advisories/new)로 알려 주세요.
+배정이나 판정 결과가 노출되는 문제, 인증 우회 같은 취약점은 공개 이슈로 올리지 말고 GitHub의 [비공개 취약점 신고](https://github.com/park-gwimong/manito-web/security/advisories/new)로 알려 주세요. 자세한 내용은 [SECURITY.md](SECURITY.md)에 있습니다.
 
 ## 라이선스
 

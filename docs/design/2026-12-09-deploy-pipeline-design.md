@@ -20,7 +20,7 @@
 
 ## 결정 사항
 
-- 트리거: `main` push, `workflow_dispatch`. 동시성 그룹 하나, 진행 중인 배포는 취소하지 않음.
+- 트리거: `workflow_dispatch`(수동 실행)만. 처음에는 `main` push에도 돌았지만, Secrets가 없는 포크에서 매번 실패하므로 뺐다. 검사는 `ci.yml`이 PR과 push마다 따로 돈다. 동시성 그룹 하나, 진행 중인 배포는 취소하지 않음.
 - `check` 잡: Node 24, `yarn install --frozen-lockfile`, `yarn lint`, `yarn test`, `yarn build`.
 - `deploy` 잡: `environment: production`(Required reviewers는 사용자가 GitHub 설정에서 켠다). 검사를 통과한 커밋(`GITHUB_SHA`)을 배포한다.
 - 서버에서는 `git fetch` 후 **배포할 커밋의** `scripts/deploy.sh`를 `git show`로 꺼내 실행한다. 그래서 첫 배포에도 동작하고, 스크립트 변경이 그 배포에 바로 반영된다.

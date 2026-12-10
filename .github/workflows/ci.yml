@@ -1,0 +1,35 @@
+name: 검사
+
+# PR과 main 푸시마다 lint·테스트·빌드·타입 검사를 돌린다. 배포 워크플로도 이 검사를 불러 쓴다.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: 검사
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - run: yarn lint
+      - run: yarn test
+      - run: yarn build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+      # 라우트 타입은 빌드가 만들어 주므로 빌드 뒤에 실행한다. 빌드가 보지 않는 테스트 파일까지 검사한다.
+      - run: yarn tsc --noEmit
