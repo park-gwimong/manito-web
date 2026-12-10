@@ -6,6 +6,8 @@
 
 직접 서버에 올려 쓰는 셀프 호스팅 방식이고, Docker가 도는 서버 한 대면 충분합니다.
 
+**[데모 둘러보기 →](https://manito.pabloair.com/dev)** 단계별 샘플 이벤트에 PIN 없이 들어가 참가자마다 화면을 바꿔 가며 볼 수 있습니다. 샘플은 하루에 한 번 새로 만들어집니다.
+
 [![검사](https://github.com/park-gwimong/manito-web/actions/workflows/ci.yml/badge.svg)](https://github.com/park-gwimong/manito-web/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 

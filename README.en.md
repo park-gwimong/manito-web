@@ -7,6 +7,8 @@ A self-hosted web app for running a *manito* (Secret Santa–style) game with a 
 [![CI](https://github.com/park-gwimong/manito-web/actions/workflows/ci.yml/badge.svg)](https://github.com/park-gwimong/manito-web/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+**[Try the demo →](https://manito.pabloair.com/dev)** Jump into sample events at every stage without a PIN and switch between participants. The samples are recreated once a day.
+
 > **Note:** The UI and the in-app user guide are in Korean only, and the time zone is fixed to Asia/Seoul. This page is a short English summary; the [Korean README](README.md) is the full reference.
 
 ## Features
