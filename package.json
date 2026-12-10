@@ -1,8 +1,16 @@
 {
   "name": "manito",
   "version": "0.1.0",
+  "description": "며칠 동안 서로의 마니또가 되어 보는 셀프 호스팅 웹 서비스",
   "private": true,
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/park-gwimong/manito-web.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "next dev",
     "dev:reset": "node -e \"require('fs').rmSync('.local',{recursive:true,force:true})\"",
