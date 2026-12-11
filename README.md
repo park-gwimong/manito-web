@@ -8,7 +8,6 @@
 
 **[데모 둘러보기 →](https://manito.pabloair.com/dev)** 단계별 샘플 이벤트에 PIN 없이 들어가 참가자마다 화면을 바꿔 가며 볼 수 있습니다. 샘플은 하루에 한 번 새로 만들어집니다.
 
-[![검사](https://github.com/park-gwimong/manito-web/actions/workflows/ci.yml/badge.svg)](https://github.com/park-gwimong/manito-web/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## 목차
@@ -241,6 +240,8 @@ Docker가 설치된 리눅스 서버 한 대와 그 서버를 가리키는 도�
 
 ### 배포 파이프라인 (GitHub Actions)
 
+> **지금은 꺼 두었습니다.** 이 저장소에서는 검사(`ci.yml`)가 PR과 `main` 푸시에 자동으로 돌지 않고, 배포 워크플로(`deploy.yml`)도 비활성화해 두었습니다. 다시 켜려면 `ci.yml`의 `on:`에 `pull_request:`와 `push:`를 되살리고, Actions 탭에서 **배포 → Enable workflow**를 누르거나 `gh workflow enable deploy.yml`을 실행하세요. 그동안 배포는 서버에서 손으로 합니다(아래 `scripts/deploy.sh`).
+
 방법 A로 설치한 서버라면 GitHub에서 버튼으로 배포할 수 있습니다. Actions 탭의 **배포 → Run workflow**를 누르면 `.github/workflows/deploy.yml`이 `main`의 최신 커밋을 검사(lint·테스트·빌드·타입)하고, 승인을 받은 뒤 SSH로 서버에 접속해 `scripts/deploy.sh`를 실행합니다. 아래 Secrets를 등록한 저장소에서만 동작하며, 등록하지 않았다면 쓰지 않아도 됩니다. 이 스크립트는 다음 순서로 동작합니다.
 
 1. DB를 저장소 폴더의 `backups/`에 백업합니다(최근 14개 보관). 백업이 실패하면 배포하지 않습니다.
@@ -318,7 +319,7 @@ src/
 public/             서비스 워커(sw.js)와 앱 아이콘
 drizzle/            마이그레이션 SQL
 scripts/            샘플 이벤트 추가, 운영 서버 배포(deploy.sh)
-.github/workflows/  PR마다 도는 검사(ci.yml), 수동으로 실행하는 배포(deploy.yml)
+.github/workflows/  검사(ci.yml)와 배포(deploy.yml). 지금은 둘 다 꺼 둠
 docs/               사용 설명서(USER_GUIDE.md), 설계 기록(design/)
 ```
 
