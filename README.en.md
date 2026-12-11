@@ -4,7 +4,6 @@
 
 A self-hosted web app for running a *manito* (Secret Santa–style) game with a group of 5–10 people over several days. It doesn't stop at the draw: throughout the event, recipients post what they noticed, everyone follows along in a shared feed, and on the last day the group reveals the results together on one screen.
 
-[![CI](https://github.com/park-gwimong/manito-web/actions/workflows/ci.yml/badge.svg)](https://github.com/park-gwimong/manito-web/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **[Try the demo →](https://manito.pabloair.com/dev)** Jump into sample events at every stage without a PIN and switch between participants. The samples are recreated once a day.
