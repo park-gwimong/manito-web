@@ -151,10 +151,10 @@
   resolved "https://registry.yarnpkg.com/@drizzle-team/brocli/-/brocli-0.10.2.tgz#9757c006a43daaa6f45512e6cf5fabed36fb9da7"
   integrity sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w==
 
-"@electric-sql/pglite@^0.6.1":
-  version "0.6.1"
-  resolved "https://registry.yarnpkg.com/@electric-sql/pglite/-/pglite-0.6.1.tgz#942a71279bfe5a03d45e47b224696b8a1cc44801"
-  integrity sha512-vdKk6mgzw8uqouCyPa20eNhPafF1OI5LXTvdWBj2plJhDHT2j5ohDdVdZUClJrWwU5MZZB018z68qZec/JmjRw==
+"@electric-sql/pglite@^0.6.2":
+  version "0.6.2"
+  resolved "https://registry.yarnpkg.com/@electric-sql/pglite/-/pglite-0.6.2.tgz#21f1c6996fb2017eec33ecff13e05d93a2e73405"
+  integrity sha512-YsK+TkngVxQ203VMfHSJYiIYMkHsLVVSRvzxead0DC9EiMePMNUZ701kloy1iPdsUtLXo+UPorguqfC5UKTn2Q==
 
 "@emnapi/core@^1.11.3":
   version "1.11.3"

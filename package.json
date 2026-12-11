@@ -34,7 +34,7 @@
     "web-push": "^4.0.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite": "^0.6.2",
     "@tailwindcss/turbopack": "4.3.5",
     "@types/bcryptjs": "^3.0.0",
     "@types/node": "^24",
